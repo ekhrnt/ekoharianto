@@ -171,8 +171,9 @@ article h2{clear:both;border:0;font-size:1.15em}
 }
 @media(max-width:370px){header strong span{display:none}header a{font-size:11px}header .avatar{width:32px;height:32px}}
 footer{display:grid;grid-template-columns:minmax(0,1fr);max-height:none;gap:6px}
-#captionLine,#tools{display:flex;align-items:center;justify-content:space-between;gap:6px}
-#reset,#browse,#reach{background:transparent;border:0;border-radius:6px;padding:0 5px;min-height:36px;color:#006951}
+#tools{text-align:center}
+#captionLine{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#reset,#browse{background:transparent;border:0;border-radius:6px;padding:0 5px;min-height:36px;color:#006951}
 #suggestions{display:flex;flex-wrap:wrap;min-width:0;gap:7px;border:0;margin:0;padding:2px;overflow:auto;max-height:21dvh}
 #suggestions button{padding:6px 12px;flex:none}
 #disclosure{text-align:center;font-size:12px}
@@ -185,7 +186,7 @@ summary{padding:13px 4px;font-weight:600;cursor:pointer;border-top:1px solid #82
 details[open]{padding-bottom:10px}
 [data-theme=dark] #more{background:#171b1e}
 [data-theme=dark] #more button{background:#222d30;color:#a6efd5;border-color:#3d514d}
-[data-theme=dark] footer :is(#reset,#browse,#reach){background:transparent;color:#a6efd5}
+[data-theme=dark] footer :is(#reset,#browse){background:transparent;color:#a6efd5}
 @media(max-width:600px){
  footer{padding-top:7px;gap:3px}
  #suggestions{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,44px);grid-auto-columns:max-content;gap:5px;max-height:none}
@@ -221,7 +222,7 @@ details[open]{padding-bottom:10px}
 <footer>
 <div id="captionLine"><small id="caption">Explore my experience</small><button id="reset" style="white-space:nowrap" hidden>Main topics</button></div>
 <fieldset id="suggestions" aria-labelledby="caption"></fieldset>
-<div id="tools"><button id="browse" aria-haspopup="dialog">More questions <svg width="14" height="10" aria-hidden="true" viewBox="0 0 14 10"><path d="m2 3 5 5 5-5" stroke="currentColor" fill="none" stroke-width="1.5"/></svg></button><button id="reach" aria-haspopup="dialog">Contact Kori</button></div>
+<div id="tools"><button id="browse" aria-haspopup="dialog">More questions <svg width="14" height="10" aria-hidden="true" viewBox="0 0 14 10"><path d="m2 3 5 5 5-5" stroke="currentColor" fill="none" stroke-width="1.5"/></svg></button></div>
 <button class="card" id="openCV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h6"/></svg><span><b>View full CV</b><small>Eko Harianto · Print or save as PDF</small></span></button>
 <small id="disclosure">AI-assisted responses based on Kori’s professional profile and experience.</small>
 </footer></main>
@@ -499,7 +500,6 @@ for(const [group,keys] of Object.entries(groups)){
 }
 $('browse').onclick=()=>menu.showModal()
 $('reset').onclick=()=>{suggest();buttons.querySelector('button').focus()}
-$('reach').onclick=()=>{menu.close();$('contact').showModal()}
 function busy(active){
   buttons.disabled=active
   $('browse').disabled=active
