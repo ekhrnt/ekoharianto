@@ -1,0 +1,7 @@
+.git/
+.wrangler/
+functions/
+*.gs
+*.md
+wrangler.toml
+.assetsignore
