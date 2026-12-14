@@ -375,9 +375,11 @@ function tone(start,end,duration,volume){
   osc.start(t)
   osc.stop(t+duration)
 }
-function typingSound(){
+function typingSound(intro=false){
   for(const [i,hz] of [540,640,760].entries()){
-    setTimeout(()=>{if(!typing.hidden)tone(hz,hz*.62,.052,.018)},140*i)
+    setTimeout(()=>{
+      if(!typing.hidden && (!intro || audio?.state==='running'))tone(hz,hz*.62,.052,.018)
+    },140*i)
   }
 }
 const theme=$('theme')
@@ -711,10 +713,15 @@ async function introduce(){
   const intro=$('intro')
   intro.hidden=true
   busy(true)
-  if(motion())await pause(850)
+  // Never queue opening sounds in a context blocked by autoplay policy.
+  unlockAudio()
+  if(motion()){
+    typingSound(true)
+    await pause(850)
+  }
   setTime(intro.querySelector('time'))
   intro.hidden=false
-  tone(410,890,.145,.055)
+  if(audio?.state==='running')tone(410,890,.145,.055)
   suggest()
   busy(false)
 }
