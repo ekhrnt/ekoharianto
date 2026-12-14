@@ -193,7 +193,10 @@ article h2{clear:both;border:0;font-size:1.15em}
 }
 @media(max-width:370px){header h1 span{display:none}header a{font-size:11px}header .avatar{width:32px;height:32px}}
 footer{display:grid;grid-template-columns:minmax(0,1fr);max-height:none;gap:6px}
-#tools{text-align:center}
+#tools{text-align:center;position:relative}
+#speaker{position:absolute;right:0;top:0;width:40px;height:36px;min-height:36px;padding:0;background:transparent;color:inherit;border:0;border-radius:18px}
+#speaker:hover{background:#859b9420}
+#speaker[aria-pressed=true] .off,#speaker[aria-pressed=false] .on{display:none}
 #captionLine{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #reset,#browse{background:transparent;border:0;border-radius:6px;padding:0 5px;min-height:36px;color:#006951}
 #suggestions{display:flex;flex-wrap:wrap;min-width:0;gap:7px;border:0;margin:0;padding:2px;overflow:auto;max-height:21dvh}
@@ -254,7 +257,7 @@ Feel free to ask about my career, my team or the projects I’ve led.<time></tim
 <footer>
 <div id="captionLine"><small id="caption">Explore my experience</small><button id="reset" style="white-space:nowrap" hidden>Main topics</button></div>
 <fieldset id="suggestions" aria-labelledby="caption"></fieldset>
-<div id="tools"><button id="browse" aria-haspopup="dialog">More questions <svg width="14" height="10" aria-hidden="true" viewBox="0 0 14 10"><path d="m2 3 5 5 5-5" stroke="currentColor" fill="none" stroke-width="1.5"/></svg></button></div>
+<div id="tools"><button id="speaker" aria-label="Chat sounds"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="on" d="M16 9q3 3 0 6M19 6q6 6 0 12"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg></button><button id="browse" aria-haspopup="dialog">More questions <svg width="14" height="10" aria-hidden="true" viewBox="0 0 14 10"><path d="m2 3 5 5 5-5" stroke="currentColor" fill="none" stroke-width="1.5"/></svg></button></div>
 <button class="card" id="openCV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h6"/></svg><span><b>View full CV</b><small>Eko Harianto · Print or save as PDF</small></span></button>
 <small id="disclosure">AI-assisted responses based on Kori’s professional profile and experience.</small>
 </footer></main>
@@ -331,6 +334,52 @@ const thread = $('thread'), typing = $('typing')
 $('contact').addEventListener('click',event=>{
   if(event.target===$('contact') || event.target.closest('a')) $('contact').close()
 })
+const speaker=$('speaker')
+const AudioEngine=window.AudioContext || window.webkitAudioContext
+let audio, enabled=true
+try{enabled=localStorage.getItem('chatSound')!=='off'}catch{}
+function updateSpeaker(){
+  speaker.setAttribute('aria-pressed',String(enabled))
+  speaker.title=enabled?'Mute chat sounds':'Enable chat sounds'
+}
+speaker.hidden=!AudioEngine
+updateSpeaker()
+function unlockAudio(){
+  if(!enabled || !AudioEngine)return
+  try{
+    audio ??= new AudioEngine()
+    if(audio.state!=='running')audio.resume().catch(()=>{})
+  }catch{speaker.hidden=true}
+}
+$('chat').addEventListener('click',unlockAudio,true)
+speaker.onclick=()=>{
+  enabled=!enabled
+  updateSpeaker()
+  try{localStorage.setItem('chatSound',enabled?'on':'off')}catch{}
+  if(enabled){
+    unlockAudio()
+    tone(470,830,.115,.039)
+  }
+}
+// Short pitch sweeps with a soft attack and exponential decay.
+function tone(start,end,duration,volume){
+  if(!enabled || !audio || document.hidden || $('chat').inert)return
+  const t=audio.currentTime
+  const osc=audio.createOscillator(), gain=audio.createGain()
+  osc.frequency.setValueAtTime(start,t)
+  osc.frequency.exponentialRampToValueAtTime(end,t+duration*.65)
+  gain.gain.setValueAtTime(0,t)
+  gain.gain.linearRampToValueAtTime(volume,t+.005)
+  gain.gain.exponentialRampToValueAtTime(.0001,t+duration)
+  osc.connect(gain).connect(audio.destination)
+  osc.start(t)
+  osc.stop(t+duration)
+}
+function typingSound(){
+  for(const [i,hz] of [540,640,760].entries()){
+    setTimeout(()=>{if(!typing.hidden)tone(hz,hz*.62,.052,.018)},140*i)
+  }
+}
 const theme=$('theme')
 theme.setAttribute('aria-pressed',root.dataset.theme==='dark')
 theme.onclick=()=>{
@@ -496,6 +545,8 @@ function say(message, fromKori=true){
   setTime(stamp)
   bubble.append(stamp)
   thread.insertBefore(bubble,typing)
+  if(fromKori)tone(410,890,.145,.055)
+  else if(motion())tone(730,360,.11,.043)
   thread.scrollTop=thread.scrollHeight
 }
 const home=['role','career','lead','wins','transform','ai','govern','cert']
@@ -551,6 +602,7 @@ async function ask(key){
   if(motion()){
     await pause(550)
     typing.hidden=false
+    typingSound()
     thread.scrollTop=thread.scrollHeight
     await pause(Math.min(3200,1300+topic.answer.length*10))
   }
@@ -605,6 +657,7 @@ $('openCV').onclick=async()=>{
   if(motion()){
     await pause(550)
     busy(true)
+    typingSound()
     await pause(1450)
   }
   typing.hidden=true
@@ -661,6 +714,7 @@ async function introduce(){
   if(motion())await pause(850)
   setTime(intro.querySelector('time'))
   intro.hidden=false
+  tone(410,890,.145,.055)
   suggest()
   busy(false)
 }
