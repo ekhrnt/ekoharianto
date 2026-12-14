@@ -202,6 +202,14 @@ details[open]{padding-bottom:10px}
  .card{padding:4px 12px}
  #disclosure{display:none}
 }
+@media screen {
+ #cv{touch-action:pan-y pinch-zoom}
+ body:has(#cv:not([hidden])){overflow-x:clip}
+ #chat[inert]{position:fixed;inset:0;visibility:hidden}
+ #chat[inert]:has(~ #cv.dragging){visibility:visible}
+ #cv.dragging{background:#dce5e2;box-shadow:-4px 0 18px #0002}
+ [data-theme=dark] #cv.dragging{background:#101b20}
+}
 @page{size:A4;margin:0}
 @media print{
  html body{background:white!important}
@@ -529,7 +537,7 @@ async function ask(key){
   }
   suggest(key)
   busy(false)
-  if($('chat').hidden===false && document.activeElement===document.body) buttons.querySelector('button').focus({preventScroll:true})
+  if(!$('chat').inert && document.activeElement===document.body) buttons.querySelector('button').focus({preventScroll:true})
 }
 // AI can select one approved example, never supply unverified text.
 async function fetchAnswer(topic){
@@ -551,16 +559,21 @@ async function fetchAnswer(topic){
   }catch{}
   return topic.answer
 }
+const resume=$('cv')
+function openResume(){
+  history.pushState({resume:true},'','#cv')
+  showCV(true)
+}
 function showCV(open){
-  $('chat').hidden=open
+  resetSwipe()
+  $('chat').inert=open
   $('cv').hidden=!open
   const target = open ? document.querySelector('#cv nav') : $('openCV')
   target.focus({preventScroll:true})
   window.scrollTo(0,0)
-  thread.scrollTop=thread.scrollHeight
 }
 $('openCV').onclick=async()=>{
-  if(buttons.disabled)return showCV(true)
+  if(buttons.disabled)return openResume()
   $('openCV').onclick=null
   busy(true)
   typing.hidden=true
@@ -573,12 +586,50 @@ $('openCV').onclick=async()=>{
   typing.hidden=true
   say('Of course. Here’s my CV. You can save a copy as a PDF.')
   if(motion())await pause(900)
-  $('openCV').onclick=()=>showCV(true)
+  $('openCV').onclick=()=>openResume()
   busy(false)
-  showCV(true)
+  openResume()
 }
-$('back').onclick=()=>showCV(false)
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cv').hidden)showCV(false)})
+function backToChat(){
+  if(history.state?.resume) history.back()
+  else showCV(false)
+}
+$('back').onclick=backToChat
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!resume.hidden)backToChat()
+})
+window.addEventListener('popstate',()=>showCV(!!history.state?.resume))
+
+// Native edge gestures cancel the pointer. Handle swipes inside the page too.
+let start
+function resetSwipe(){
+  start=null
+  resume.classList.remove('dragging')
+  resume.style.translate=''
+}
+resume.onpointerdown=e=>{
+  resetSwipe()
+  if(e.pointerType==='touch' && e.isPrimary && e.clientX<innerWidth*.35 &&
+     !e.target.closest('a,button') && (window.visualViewport?.scale??1)===1) start=e
+}
+resume.onpointermove=e=>{
+  if(start?.pointerId!==e.pointerId)return
+  const dx=e.clientX-start.clientX
+  if(!resume.classList.contains('dragging')){
+    if(Math.abs(e.clientY-start.clientY)>10 || dx<0)return resetSwipe()
+    if(dx<10)return
+    resume.classList.add('dragging')
+  }
+  if(motion())resume.style.translate=Math.max(0,dx)+'px'
+}
+resume.onpointercancel=resetSwipe
+resume.onpointerup=e=>{
+  if(start?.pointerId!==e.pointerId)return
+  const go=resume.classList.contains('dragging') && e.clientX-start.clientX>Math.min(100,innerWidth*.22)
+  resetSwipe()
+  if(go)backToChat()
+}
+if(history.state?.resume)showCV(true)
 async function introduce(){
   busy(true)
   if(motion())await pause(850)
